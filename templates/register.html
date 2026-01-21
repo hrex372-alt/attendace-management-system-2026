@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Register</h2>
+{% if error %}<p style="color:red">{{ error }}</p>{% endif %}
+<form method="post">
+  <input name="name" placeholder="name"><br>
+  <input name="email" placeholder="email"><br>
+  <input name="password" type="password" placeholder="password"><br>
+  <button>Register</button>
+</form>
+{% endblock %}

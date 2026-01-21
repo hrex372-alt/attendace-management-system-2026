@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+    }
+
+    .page-header h2 {
+        font-size: 1.875rem;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2.5rem;
+    }
+
+    .finance-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 1rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .card-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .card-value {
+        font-size: 1.875rem;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .table-section {
+        background: white;
+        border-radius: 1rem;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: #f8fafc;
+        padding: 1rem 1.5rem;
+        text-align: left;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    td {
+        padding: 1rem 1.5rem;
+        font-size: 0.875rem;
+        color: var(--text-main);
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .money {
+        font-weight: 600;
+        font-family: 'Inter', monospace;
+    }
+
+    .positive {
+        color: #10b981;
+    }
+
+    .negative {
+        color: #ef4444;
+    }
+
+    .admin-bar {
+        background: #fdf2f2;
+        border: 1px solid #fecaca;
+        padding: 1rem 1.5rem;
+        border-radius: 0.75rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+</style>
+
+<div class="page-header">
+    <h2>Payroll & Compensation</h2>
+    <p style="color: var(--text-muted);">View your monthly salary breakdown and payment history.</p>
+</div>
+
+{% if is_admin %}
+<div class="admin-bar">
+    <div style="color: #991b1b; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+        Admin Control Panel
+    </div>
+    <form action="{{ url_for('generate_payroll') }}" method="POST">
+        <button type="submit" class="btn btn-primary" style="background: #ef4444;">
+            Generate Monthly Payroll
+        </button>
+    </form>
+</div>
+{% endif %}
+
+<div class="summary-grid">
+    <div class="finance-card">
+        <div class="card-label">Net Salary (MTD)</div>
+        <div class="card-value">$4,250.00</div>
+    </div>
+    <div class="finance-card">
+        <div class="card-label">Total Deductions</div>
+        <div class="card-value negative">-$150.00</div>
+    </div>
+    <div class="finance-card">
+        <div class="card-label">Tax Status</div>
+        <div class="card-value"
+            style="color: #6366f1; font-size: 1.25rem; align-self: flex-start; margin-top: 0.5rem; background: #eef2ff; padding: 0.25rem 0.75rem; border-radius: 2rem;">
+            COMPLIANT</div>
+    </div>
+</div>
+
+<div class="table-section">
+    <table style="width: 100%;">
+        <thead>
+            <tr>
+                {% if is_admin %}<th>Employee</th>{% endif %}
+                <th>Payroll Period</th>
+                <th>Working Hours</th>
+                <th>Basic Salary</th>
+                <th>Bonus</th>
+                <th>Deductions</th>
+                <th>Net Payout</th>
+                {% if is_admin %}<th style="text-align: right;">Actions</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in records %}
+            <tr>
+                {% if is_admin %}<td style="font-weight: 600;">{{ record.name }}</td>{% endif %}
+                <td style="color: var(--text-muted); font-weight: 500;">{{ record.month }}</td>
+                <td style="font-weight: 600; color: var(--text-main);">
+                    {% set h = record.total_hours | int %}
+                    {% set m = ((record.total_hours - h) * 60) | int %}
+                    {{ h }} hrs {{ m }} mins
+                </td>
+                <td class="money">${{ "{:,.2f}".format(record.basic_salary) }}</td>
+                <td class="money positive">+${{ "{:,.2f}".format(record.bonus) }}</td>
+                <td class="money negative">-${{ "{:,.2f}".format(record.deductions) }}</td>
+                <td class="money" style="font-size: 1rem; color: var(--primary);">${{
+                    "{:,.2f}".format(record.net_salary) }}</td>
+                {% if is_admin %}
+                <td style="text-align: right;">
+                    <a href="/edit_payroll/{{ record.id }}" class="action-btn"
+                        style="border: 1px solid #e2e8f0; padding: 0.4rem 0.8rem; border-radius: 0.5rem; font-size: 0.75rem; text-decoration: none; color: var(--text-main); font-weight: 600; transition: all 0.2s;">
+                        Adjust
+                    </a>
+                </td>
+                {% endif %}
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="1"
+                        style="margin-bottom: 1rem;">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                    </svg>
+                    <p>No payroll distributions found for this period.</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

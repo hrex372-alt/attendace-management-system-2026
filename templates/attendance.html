@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+    .attendance-container {
+        max-width: 800px;
+        margin: 2rem auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2rem;
+    }
+
+    .video-card {
+        width: 100%;
+        background: white;
+        padding: 1.5rem;
+        border-radius: 2rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .video-wrapper {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #000;
+        border-radius: 1.25rem;
+        overflow: hidden;
+        position: relative;
+        border: 2px solid #f1f5f9;
+        max-width: 640px;
+    }
+
+    #v {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .face-overlay {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 250px;
+        height: 250px;
+        border: 2px dashed rgba(79, 70, 229, 0.5);
+        border-radius: 50%;
+        pointer-events: none;
+        box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.4);
+    }
+
+    .action-panel {
+        text-align: center;
+        margin-top: 1rem;
+    }
+
+    .status-msg {
+        padding: 1rem 2rem;
+        border-radius: 1rem;
+        font-weight: 600;
+        margin-top: 1.5rem;
+        font-size: 1rem;
+        transition: all 0.3s;
+        display: none;
+    }
+
+    .status-info {
+        background: #f0f9ff;
+        color: #0369a1;
+        border: 1px solid #bae6fd;
+    }
+
+    .status-success {
+        background: #f0fdf4;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+    }
+
+    .status-error {
+        background: #fef2f2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+    }
+
+    .pulse {
+        animation: pulse-ring 1.25s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes pulse-ring {
+        0% {
+            transform: translate(-50%, -50%) scale(0.95);
+            opacity: 0.8;
+        }
+
+        50% {
+            transform: translate(-50%, -50%) scale(1.05);
+            opacity: 0.4;
+        }
+
+        100% {
+            transform: translate(-50%, -50%) scale(0.95);
+            opacity: 0.8;
+        }
+    }
+</style>
+
+<div class="attendance-container">
+    <div style="text-align: center;">
+        <h2 style="font-size: 2rem; font-weight: 800; color: var(--text-main);">Face ID Verification</h2>
+        <p style="color: var(--text-muted); margin-top: 0.5rem;">For secure Attendance, please align your face with the
+            camera.</p>
+    </div>
+
+    <div class="video-card">
+        <div class="video-wrapper">
+            <video id="v" autoplay playsinline muted></video>
+            <div class="face-overlay pulse"></div>
+        </div>
+
+        <div class="action-panel">
+            <button id="capture-btn" onclick="capture()" class="btn btn-primary"
+                style="height: 4rem; padding: 0 3rem; font-size: 1.25rem; border-radius: 2rem;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.75rem;">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                Punch Attendance
+            </button>
+            <div id="m" class="status-msg"></div>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 2rem; color: var(--text-muted); font-size: 0.875rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div style="width: 8px; height: 8px; border-radius: 50%; background: #4f46e5;"></div>
+            Secure Biometric Scan
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div style="width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></div>
+            Automatic Geolocation
+        </div>
+    </div>
+</div>
+
+<canvas id="n" style="display:none"></canvas>
+
+<script>
+    const video = document.getElementById("v");
+    const msg = document.getElementById("m");
+    const btn = document.getElementById("capture-btn");
+
+    function showStatus(text, type) {
+        msg.innerText = text;
+        msg.className = 'status-msg status-' + type;
+        msg.style.display = 'block';
+    }
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+        .then(s => {
+            video.srcObject = s;
+        })
+        .catch(err => {
+            console.error("Camera Error:", err);
+            showStatus("Camera Access Error: Please ensure permissions are granted.", "error");
+            btn.disabled = true;
+        });
+
+    function capture() {
+        btn.disabled = true;
+        showStatus("Verifying Identity & Location...", "info");
+
+        if (!navigator.geolocation) {
+            sendAttendance(null, null);
+        } else {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => sendAttendance(pos.coords.latitude, pos.coords.longitude),
+                () => sendAttendance(null, null),
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+    }
+
+    function sendAttendance(lat, long) {
+        const n = document.getElementById("n");
+        n.width = video.videoWidth;
+        n.height = video.videoHeight;
+        n.getContext("2d").drawImage(video, 0, 0);
+
+        n.toBlob(blob => {
+            const formData = new FormData();
+            formData.append("image", blob, "capture.jpg");
+            if (lat) formData.append("lat", lat);
+            if (long) formData.append("long", long);
+
+            fetch("/mark_attendance", { method: "POST", body: formData })
+                .then(r => r.json())
+                .then(data => {
+                    const type = data.message.includes('success') ? 'success' : 'error';
+                    showStatus(data.message, type);
+                    if (type === 'success') {
+                        setTimeout(() => window.location.href = "/", 2000);
+                    } else {
+                        btn.disabled = false;
+                    }
+                })
+                .catch(e => {
+                    showStatus("Error: " + e, "error");
+                    btn.disabled = false;
+                });
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+    .form-container {
+        max-width: 500px;
+        margin: 2rem auto;
+        background: white;
+        padding: 2.5rem;
+        border-radius: 1rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    .form-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .form-header h2 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        font-family: inherit;
+        font-size: 0.875rem;
+        transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .finance-info {
+        background: #f8fafc;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+</style>
+
+<div class="form-container">
+    <div class="form-header">
+        <h2>Adjust Payroll</h2>
+        <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">Modify salary details for
+            <strong>{{ record.name }}</strong>
+        </p>
+    </div>
+
+    <div class="finance-info">
+        <div>
+            <span
+                style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Period
+                & Time</span>
+            <div style="font-weight: 600; color: var(--text-main);">
+                {{ record.month }}
+                <span style="display: block; font-size: 0.75rem; color: var(--text-muted);">
+                    {% set h = record.total_hours | int %}
+                    {% set m = ((record.total_hours - h) * 60) | int %}
+                    Working: {{ h }} hrs {{ m }} mins
+                </span>
+            </div>
+        </div>
+        <div style="text-align: right;">
+            <span
+                style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Current
+                Net</span>
+            <div style="font-weight: 700; color: var(--primary); font-size: 1.125rem;">${{
+                "{:,.2f}".format(record.net_salary) }}</div>
+        </div>
+    </div>
+
+    <form method="POST">
+        <div class="form-group">
+            <label>Basic Salary ($)</label>
+            <input type="number" step="0.01" name="basic_salary" class="form-control" value="{{ record.basic_salary }}"
+                required>
+        </div>
+
+        <div class="form-group">
+            <label>Bonus ($)</label>
+            <input type="number" step="0.01" name="bonus" class="form-control" value="{{ record.bonus }}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Deductions ($)</label>
+            <input type="number" step="0.01" name="deductions" class="form-control" value="{{ record.deductions }}"
+                required>
+        </div>
+
+        <button type="submit" class="btn btn-primary"
+            style="width: 100%; justify-content: center; height: 3rem; font-size: 1rem;">
+            Update & Recalculate Net
+        </button>
+    </form>
+
+    <div style="margin-top: 1.5rem; text-align: center;">
+        <a href="/payroll" style="color: var(--text-muted); text-decoration: none; font-size: 0.875rem;">Cancel and Go
+            Back</a>
+    </div>
+</div>
+
+{% endblock %}

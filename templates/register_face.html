@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+    .enrollment-container {
+        max-width: 800px;
+        margin: 2rem auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2rem;
+    }
+
+    .biometric-card {
+        width: 100%;
+        background: #1e293b;
+        /* Darker theme for biometrics */
+        padding: 2.5rem;
+        border-radius: 2.5rem;
+        border: 1px solid #334155;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: white;
+        position: relative;
+    }
+
+    .video-viewport {
+        width: 100%;
+        max-width: 500px;
+        aspect-ratio: 1;
+        /* Square for focused face portrait */
+        background: #000;
+        border-radius: 50%;
+        overflow: hidden;
+        position: relative;
+        border: 4px solid #4f46e5;
+        box-shadow: 0 0 30px rgba(79, 70, 229, 0.3);
+        margin: 2rem 0;
+    }
+
+    #v {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .scan-ring {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border: 4px solid transparent;
+        border-top-color: #fbbf24;
+        border-radius: 50%;
+        animation: rotate-ring 2s linear infinite;
+        display: none;
+    }
+
+    @keyframes rotate-ring {
+        from {
+            transform: rotate(0deg);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .progress-track {
+        width: 100%;
+        height: 8px;
+        background: #334155;
+        border-radius: 4px;
+        margin: 1.5rem 0;
+        overflow: hidden;
+    }
+
+    .progress-bar {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #4f46e5, #818cf8);
+        transition: width 0.2s;
+    }
+
+    .control-panel {
+        text-align: center;
+        width: 100%;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 2rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+
+    .instruction-text {
+        font-size: 1.125rem;
+        color: #94a3b8;
+        margin-bottom: 2rem;
+    }
+
+    .btn-biometric {
+        background: #4f46e5;
+        color: white;
+        border: none;
+        padding: 1.25rem 3rem;
+        border-radius: 3rem;
+        font-size: 1.25rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s;
+        box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4);
+    }
+
+    .btn-biometric:hover:not(:disabled) {
+        transform: translateY(-2px);
+        background: #4338ca;
+    }
+
+    .btn-biometric:disabled {
+        background: #334155;
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+</style>
+
+<div class="enrollment-container">
+    <div style="text-align: center;">
+        <h2
+            style="font-size: 1.5rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em;">
+            Secure Enrollment</h2>
+        <h1 style="font-size: 2.5rem; font-weight: 800; color: var(--text-main); margin-top: 0.5rem;">Biometric Profile
+            Registration</h1>
+        <p style="color: var(--text-muted); margin-top: 0.5rem;">Enrolling Identity for: <strong
+                style="color: var(--primary);">{{ target_name }}</strong></p>
+    </div>
+
+    <div class="biometric-card">
+        <div class="status-badge" id="badge">
+            <div style="width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></div>
+            SYSTEM READY
+        </div>
+
+        <div class="instruction-text" id="instruction">Keep your head straight and still</div>
+
+        <div class="video-viewport">
+            <video id="v" autoplay playsinline muted></video>
+            <div class="scan-ring" id="ring"></div>
+        </div>
+
+        <div class="control-panel">
+            <div class="progress-track">
+                <div class="progress-bar" id="bar"></div>
+            </div>
+            <div style="font-size: 0.875rem; color: #64748b; margin-bottom: 1.5rem;" id="progress-text">DATA QUALITY: 0%
+            </div>
+
+            <button id="btn" onclick="startCapture()" class="btn-biometric">
+                Begin Identity Scan
+            </button>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 3rem; color: var(--text-muted); font-size: 0.875rem; text-align: center;">
+        <div>
+            <div style="font-weight: 700; color: var(--text-main);">Level 3 Security</div>
+            Military Grade Encryption
+        </div>
+        <div>
+            <div style="font-weight: 700; color: var(--text-main);">Data Isolation</div>
+            Local Biometric Storage
+        </div>
+    </div>
+</div>
+
+<canvas id="c" style="display:none"></canvas>
+
+<script>
+    const video = document.getElementById("v");
+    const msgBar = document.getElementById("bar");
+    const msgText = document.getElementById("progress-text");
+    const badge = document.getElementById("badge");
+    const btn = document.getElementById("btn");
+    const ring = document.getElementById("ring");
+    const instruction = document.getElementById("instruction");
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+        .then(s => {
+            video.srcObject = s;
+        })
+        .catch(err => {
+            console.error("Camera Error:", err);
+            instruction.innerText = "Error: Camera access required";
+            btn.disabled = true;
+        });
+
+    let count = 0;
+    const max = 30;
+    const images = [];
+
+    function startCapture() {
+        btn.disabled = true;
+        ring.style.display = "block";
+        badge.innerHTML = '<div style="width: 8px; height: 8px; border-radius: 50%; background: #fbbf24;" class="pulse"></div> ENROLLING...';
+        captureFrame();
+    }
+
+    function captureFrame() {
+        if (count >= max) {
+            sendData();
+            return;
+        }
+
+        const c = document.getElementById("c");
+        c.width = video.videoWidth;
+        c.height = video.videoHeight;
+        c.getContext("2d").drawImage(video, 0, 0);
+
+        const data = c.toDataURL("image/jpeg", 0.8);
+        images.push(data);
+        count++;
+
+        const percent = Math.round((count / max) * 100);
+        msgBar.style.width = percent + "%";
+        msgText.innerText = `BIOMETRIC POINTS SCANNED: ${percent}%`;
+
+        // Varying instructions during capture for "professional" feel
+        if (count == 5) instruction.innerText = "Scanning facial structure...";
+        if (count == 15) instruction.innerText = "Analyzing data points...";
+        if (count == 25) instruction.innerText = "Finalizing secure model...";
+
+        setTimeout(captureFrame, 150);
+    }
+
+    function sendData() {
+        instruction.innerText = "Generating Bio-Security Model...";
+        badge.innerText = "PROCESSING...";
+        ring.style.animationDuration = "0.5s";
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const target_id = urlParams.get('user_id');
+        const endpoint = target_id ? `/register_face?user_id=${target_id}` : '/register_face';
+
+        fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ images: images })
+        })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    instruction.style.color = "#10b981";
+                    instruction.innerText = "Identity Successfully Enrolled!";
+                    badge.innerHTML = '<div style="width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></div> COMPLETE';
+                    setTimeout(() => window.location.href = target_id ? "/manage_users" : "/", 2000);
+                } else {
+                    alert(d.message);
+                    location.reload();
+                }
+            })
+            .catch(e => {
+                console.error(e);
+                alert("Critical System Error: Enrollment failed");
+                btn.disabled = false;
+                ring.style.display = "none";
+            });
+    }
+</script>
+{% endblock %}

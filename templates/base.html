@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attendance Pro | Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #f8fafc;
+      --sidebar-bg: #1e293b;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --card-white: #ffffff;
+      --glass: rgba(255, 255, 255, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar Styling */
+    .sidebar {
+      width: 260px;
+      background: var(--sidebar-bg);
+      color: white;
+      padding: 2rem 0;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      height: 100vh;
+      z-index: 100;
+    }
+
+    .sidebar-brand {
+      font-weight: 700;
+      font-size: 1.5rem;
+      padding: 0 2rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .sidebar-nav {
+      list-style: none;
+      flex-grow: 1;
+    }
+
+    .nav-item a {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 2rem;
+      color: #94a3b8;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      font-weight: 500;
+    }
+
+    .nav-item a:hover {
+      color: white;
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .nav-item a.active {
+      color: white;
+      background: var(--primary);
+    }
+
+    .sidebar-footer {
+      padding: 1rem 2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Main Content */
+    .main-content {
+      margin-left: 260px;
+      flex-grow: 1;
+      padding: 2.5rem;
+      max-width: calc(100vw - 260px);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    /* Utilities */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.625rem 1.25rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 70px;
+      }
+
+      .sidebar-brand span,
+      .nav-item span {
+        display: none;
+      }
+
+      .main-content {
+        margin-left: 70px;
+        max-width: calc(100vw - 70px);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar">
+    <div style="padding: 0 1.5rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem;">
+      {% if session.get('user_id') and user_details %}
+      <img src="/static/uploads/profiles/{{ user_details.profile_pic or 'default_profile.png' }}"
+        style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.2);">
+      {% endif %}
+      <span style="font-size: 0.875rem; font-weight: 600; color: white;">{% if user_details %}{{
+        user_details.name.split(' ')[0] }}{% else %}Portal{% endif %}</span>
+    </div>
+    <a href="/" class="sidebar-brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>
+      <span>Attendance Pro</span>
+    </a>
+    <ul class="sidebar-nav">
+      <li class="nav-item">
+        <a href="/">
+          Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/attendance">
+          Mark Attendance
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/view_attendance">
+          Attendance History
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/leaves">
+          Leaves
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/payroll">
+          Payroll
+        </a>
+      </li>
+      {% if user_details and user_details.role == 'admin' %}
+      <li class="nav-item">
+        <a href="/manage_users">
+          Employee Management
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+    <div class="sidebar-footer">
+      <a href="/logout" class="btn btn-danger" style="width: 100%; justify-content: center;">
+        Logout
+      </a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const currentPath = window.location.pathname;
+      document.querySelectorAll('.nav-item a').forEach(link => {
+        if (link.getAttribute('href') === currentPath) {
+          link.classList.add('active');
+        }
+      });
+    });
+  </script>
+</body>
+
+</html>

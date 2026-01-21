@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+    }
+
+    .page-header h2 {
+        font-size: 1.875rem;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .section-card {
+        background: white;
+        padding: 2rem;
+        border-radius: 1rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        margin-bottom: 2rem;
+    }
+
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    /* Form Styling */
+    .leave-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        align-items: flex-end;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .form-group label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    .form-control {
+        padding: 0.75rem 1rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        font-family: inherit;
+        font-size: 0.875rem;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    /* Table Styling */
+    .table-container {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: #f8fafc;
+        padding: 1rem 1.5rem;
+        text-align: left;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    td {
+        padding: 1rem 1.5rem;
+        font-size: 0.875rem;
+        color: var(--text-main);
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    /* Status Badges */
+    .badge {
+        display: inline-flex;
+        padding: 0.375rem 0.75rem;
+        border-radius: 2rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-approved {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-rejected {
+        background: #fef2f2;
+        color: #991b1b;
+    }
+
+    .action-btn {
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .btn-approve {
+        background: #10b981;
+        color: white;
+        margin-right: 0.5rem;
+    }
+
+    .btn-reject {
+        background: #ef4444;
+        color: white;
+    }
+</style>
+
+<div class="page-header">
+    <h2>Leave Management</h2>
+    <p style="color: var(--text-muted);">Request time off and track your leave balance.</p>
+</div>
+
+<!-- Apply Section -->
+<div class="section-card">
+    <div class="section-title" style="color: var(--primary);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+        Apply for Leave
+    </div>
+    <form action="{{ url_for('apply_leave') }}" method="POST" class="leave-form">
+        <div class="form-group">
+            <label>Start Date</label>
+            <input type="date" name="start_date" class="form-control" required>
+        </div>
+        <div class="form-group">
+            <label>End Date</label>
+            <input type="date" name="end_date" class="form-control" required>
+        </div>
+        <div class="form-group" style="flex-grow: 1;">
+            <label>Reason for Leave</label>
+            <input type="text" name="reason" placeholder="e.g., Family Vacation, Medical" class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="height: 3rem;">Submit Request</button>
+    </form>
+</div>
+
+<!-- Admin Section -->
+{% if is_admin %}
+<div class="section-card" style="border-left: 4px solid #f59e0b;">
+    <div class="section-title" style="color: #b45309;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        Review Employee Requests
+    </div>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Duration</th>
+                    <th>Reason</th>
+                    <th>Current Status</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set has_pending = false %}
+                {% for leave in all_leaves %}
+                {% if leave.status == 'pending' %}
+                {% set has_pending = true %}
+                <tr>
+                    <td style="font-weight: 600;">{{ leave.name }}</td>
+                    <td><span style="color: var(--text-muted);">{{ leave.start_date }}</span> <span
+                            style="margin: 0 0.5rem; color: #cbd5e1;">&rarr;</span> <span
+                            style="color: var(--text-muted);">{{ leave.end_date }}</span></td>
+                    <td>{{ leave.reason }}</td>
+                    <td><span class="badge status-pending">Pending</span></td>
+                    <td style="text-align: right;">
+                        <a href="{{ url_for('update_leave', leave_id=leave.id, status='approved') }}"
+                            class="action-btn btn-approve">Approve</a>
+                        <a href="{{ url_for('update_leave', leave_id=leave.id, status='rejected') }}"
+                            class="action-btn btn-reject">Reject</a>
+                    </td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+                {% if not has_pending %}
+                <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 3rem;">No pending
+                        requests to review.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- My Leaves -->
+<div class="section-card">
+    <div class="section-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        My Leave History
+    </div>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Leave Period</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for leave in my_leaves %}
+                <tr>
+                    <td style="font-weight: 500;">{{ leave.start_date }} to {{ leave.end_date }}</td>
+                    <td style="color: var(--text-muted);">{{ leave.reason }}</td>
+                    <td><span class="badge status-{{ leave.status }}">{{ leave.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 3rem;">You haven't
+                        applied for any leaves yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

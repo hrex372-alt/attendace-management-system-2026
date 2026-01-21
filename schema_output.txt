@@ -1,0 +1,6 @@
+
+--- users ---
+id, name, email, password, role
+
+--- attendance ---
+id, user_id, timestamp, status, ip_address, location_lat, location_long
